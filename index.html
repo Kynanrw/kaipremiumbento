@@ -826,7 +826,18 @@ var schoolBuildings = {
 // ─────────────────────────────────────────────
 var API = 'https://script.google.com/macros/s/AKfycbyYjUJxTHejADnQagYQMXgUY0BI7kgpn-0077s5qWdIuvX_kG18gmJx_lz_GdipP7wP/exec';
 var menuData = {};
-fetch(API).then(r => r.json()).then(m => { menuData = m; });
+var closedDays = [];
+fetch(API).then(r => r.json()).then(function(res) {
+    menuData = res.menu;
+    closedDays = res.closed;
+    closedDays.forEach(function(day) {
+        var cb = document.getElementById(day.toLowerCase());
+        cb.disabled = true;
+        cb.parentElement.style.opacity = '0.4';
+        cb.parentElement.style.cursor = 'not-allowed';
+        cb.parentElement.title = 'Pemesanan ditutup';
+    });
+});
 
 // ─────────────────────────────────────────────
 // STATE
