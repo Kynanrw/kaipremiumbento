@@ -14,6 +14,9 @@
             overflow-x: hidden;
             max-width: 100%;
         }
+        .var-options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+        .var-options label { font-size: 0.9em; display: flex; align-items: center; gap: 6px; }
+        .var-options input { transform: scale(1.2); }
 
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -828,7 +831,7 @@ var API = 'https://script.google.com/macros/s/AKfycbyYjUJxTHejADnQagYQMXgUY0BI7k
 var menuData = {};
 var closedDays = [];
 fetch(API).then(r => r.json()).then(function(res) {
-    menuData = res.menu;
+    menuData = groupVariations(res.menu);
     closedDays = res.closed;
     closedDays.forEach(function(day) {
         var cb = document.getElementById(day.toLowerCase());
@@ -1020,6 +1023,29 @@ function toggleDay(day) {
 // ─────────────────────────────────────────────
 function showDayMenu(day) {
     var html = '<div class="day-title">' + day + ' Menu</div>';
+    
+    if (item.variations) {
+        var opts = '';
+        for (var v = 0; v < item.variations.length; v++) {
+            opts += '<label><input type="radio" name="var-' + id + '"'
+                + ' onchange="toggleVariation(\'' + day + '\',\'' + category + '\',' + i + ',' + v + ',\'' + id + '\')">'
+        }
+        html += '<div class="menu-item" id="item-container-' + id + '"'
+              +   ' onclick="toggleVarItem(\'' + day + '\',\'' + category + '\',' + i + ',\'' + id + '\')">'
+              +   '<div class="card-body">'
+              +     '<div class="card-tick">&#10003;</div>'
+              +     '<div class="item-name">' + item.name + '</div>'
+              +     '<div class="item-price">Pilih varian</div>'
+              +     '<div class="card-notes" id="notes-' + id + '">'
+              +       '<div class="var-options" onclick="event.stopPropagation()">' + opts + '</div>'
+              +       '<input type="text" id="notesInput-' + id + '" placeholder="Notes (e.g. no onions...)"'
+              +         ' onclick="event.stopPropagation()"'
+              +         ' oninput="updateItemNotes(\'' + day + '\',\'' + category + '\',\'' + item.name.replace(/'/g, "&#39;") + '\',this.value)">'
+              +     '</div>'
+              +   '</div>'
+              + '</div>';
+        continue;
+    }
 
     for (var category in menuData[day]) {
         html += '<div class="category"><h4>' + category + '</h4><div class="menu-items">';
@@ -1082,6 +1108,53 @@ function toggleItem(day, category, itemName, price, id) {
     }
 
     updateOrderSummary();
+}
+
+function toggleVarItem(day, cat, idx, id) {
+    var item = menuData[day][cat][idx];
+    var box  = document.getElementById('item-container-' + id);
+    var notes = document.getElementById('notes-' + id);
+    if (!orders[day][cat]) orders[day][cat] = [];
+
+    if (box.classList.contains('selected')) {
+        box.classList.remove('selected');
+        notes.style.display = 'none';
+        document.getElementById('notesInput-' + id).value = '';
+        box.querySelectorAll('.var-options input').forEach(function(c) { c.checked = false; });
+        orders[day][cat] = orders[day][cat].filter(function(i) { return i.base !== item.name; });
+    } else {
+        box.classList.add('selected');
+        notes.style.display = 'block';
+    }
+    updateOrderSummary();
+}
+
+function toggleVariation(day, cat, idx, vIdx, id) {
+    var item = menuData[day][cat][idx], v = item.variations[vIdx];
+    orders[day][cat] = orders[day][cat].filter(function(i) { return i.base !== item.name; });
+    orders[day][cat].push({
+        name: v.full, base: item.name, price: v.price,
+        notes: document.getElementById('notesInput-' + id).value
+    });
+    updateOrderSummary();
+}
+
+function groupVariations(menu) {
+    for (var day in menu) for (var cat in menu[day]) {
+        var groups = {}, order = [];
+        menu[day][cat].forEach(function(it) {
+            var m = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(it.name);
+            var base = m ? m[1] : it.name;
+            if (!groups[base]) { groups[base] = []; order.push(base); }
+            groups[base].push({ full: it.name, label: m ? m[2] : '', price: it.price });
+        });
+        menu[day][cat] = order.map(function(base) {
+            var g = groups[base];
+            return g.length > 1 ? { name: base, variations: g }
+                                : { name: g[0].full, price: g[0].price };
+        });
+    }
+    return menu;
 }
 
 // ─────────────────────────────────────────────
@@ -1159,6 +1232,13 @@ function submitOrder() {
     if (!customerClass)       { alert('Please enter the class.');          return; }
     if (!proofFile)           { alert('Please upload proof of purchase.'); return; }
     if (!selectedDays.length) { alert('Please select at least one day.');  return; }
+
+    var varBoxes = document.querySelectorAll('.menu-item.selected .var-options');
+    for (var c = 0; c < varBoxes.length; c++) {
+        if (!varBoxes[c].querySelector('input:checked')) {
+            alert('Please choose a variation for every selected item.'); return;
+        }
+    }
 
     var hasItems = selectedDays.some(function(day) {
         return orders[day] && Object.values(orders[day]).some(function(cat) { return cat.length > 0; });
