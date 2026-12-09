@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <base target="_top">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="format-detection" content="telephone=no">
+    <title>Catering Menu Order System</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html, body {
+            overflow-x: hidden;
+            max-width: 100%;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            min-height: 100dvh; /* accounts for mobile browser chrome/keyboard without JS */
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        /* ── Header ── */
+        .header {
+            background: linear-gradient(45deg, #2c3e50, #3498db);
+            color: white;
+            padding: 30px;
+        }
+
+        .header-admin {
+            text-align: right;
+            margin-bottom: 12px;
+            font-size: 0.8em;
+            color: white;
+            opacity: 1.0;
+        }
+
+        .header-inner {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .header-logo {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            border: 3px solid rgba(255,255,255,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8em;
+            font-weight: bold;
+            color: white;
+            flex-shrink: 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .header-logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+        }
+
+        .header-text { text-align: left; }
+        .header-text h1 { font-size: 2.5em; margin-bottom: 6px; font-weight: 300; }
+        .header-text p  { font-size: 1.1em; opacity: 0.9; }
+
+        .content { padding: 30px; }
+
+        redcolor { color: red; }
+
+        /* ── Customer Info ── */
+        .customer-info {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+        }
+
+        .customer-info h3 { margin-bottom: 15px; color: #2c3e50; }
+
+        .form-group { margin-bottom: 15px; }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            font-size: 1em;
+            color: #34495e;
+        }
+
+        .form-group input[type="text"],
+        .form-group input[type="tel"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px; /* must be ≥16px to prevent iOS auto-zoom on focus */
+            font-family: inherit;
+            scroll-margin-top: 80px;
+            scroll-margin-bottom: 140px;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52,152,219,0.1);
+        }
+
+        /* File input — explicit width so it can't overflow the container */
+        .form-group input[type="file"] {
+            width: 100%;
+            max-width: 100%;
+            font-size: 1em;
+        }
+
+        /* ── Custom Dropdown ── */
+        .custom-dropdown { position: relative; width: 100%; }
+
+        .dropdown-button {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            background: white;
+            cursor: pointer;
+            text-align: left;
+            font-size: 16px; /* must be >=16px to prevent iOS auto-zoom */
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s;
+        }
+
+        .dropdown-button span:first-child {
+            min-width: 0;
+            overflow-wrap: break-word;
+            word-break: break-word;
+        }
+
+        .dropdown-button:hover:not(.disabled) {
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52,152,219,0.1);
+        }
+
+        .dropdown-button.disabled {
+            background: #f0f0f0;
+            color: #aaa;
+            cursor: not-allowed;
+        }
+
+        .dropdown-arrow { transition: transform 0.3s; color: #7f8c8d; flex-shrink: 0; }
+        .dropdown-arrow.open { transform: rotate(180deg); }
+
+        .dropdown-options {
+            position: absolute;
+            top: 100%; left: 0; right: 0;
+            background: white;
+            border: 1px solid #ddd;
+            border-top: none;
+            border-radius: 0 0 6px 6px;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .dropdown-options.open { display: block; }
+
+        .dropdown-option {
+            padding: 14px 12px;
+            cursor: pointer;
+            transition: background 0.2s;
+            border-bottom: 1px solid #ecf0f1;
+            font-size: 16px;
+        }
+
+        .dropdown-option:hover { background: #f8f9fa; }
+        .dropdown-option:last-child { border-bottom: none; }
+
+        /* ── Day Selector ── */
+        .day-selector {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+        }
+
+        .day-selector h3 { margin-bottom: 15px; color: #2c3e50; font-size: 1.3em; }
+
+        .day-checkboxes {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+        }
+
+        .day-checkbox {
+            display: flex;
+            align-items: center;
+            padding: 10px 15px;
+            background: white;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .day-checkbox:hover {
+            border-color: #3498db;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52,152,219,0.2);
+        }
+
+        .day-checkbox.selected { border-color: #3498db; background: #e3f2fd; }
+        .day-checkbox input    { margin-right: 8px; transform: scale(1.2); }
+
+        /* ── Day Menu ── */
+        .day-menu {
+            display: none;
+            margin-bottom: 30px;
+            padding: 25px;
+            background: #ffffff;
+            border: 2px solid #3498db;
+            border-radius: 12px;
+            box-shadow: 0 8px 25px rgba(52,152,219,0.1);
+        }
+
+        .day-menu.visible {
+            display: block;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .day-title {
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            text-align: center;
+            padding: 10px;
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+            border-radius: 8px;
+        }
+
+        .category { margin-bottom: 25px; }
+
+        .category h4 {
+            color: #34495e;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+            padding: 8px 12px;
+            background: #ecf0f1;
+            border-radius: 6px;
+            border-left: 4px solid #3498db;
+        }
+
+        /* ── Menu Grid — cards ── */
+        .menu-items {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 14px;
+        }
+
+        /* ── Card ── */
+        .menu-item {
+            background: #f8f9fa;
+            border: 2px solid #dee2e6;
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            user-select: none;
+            transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .menu-item:hover {
+            border-color: #3498db;
+            box-shadow: 0 6px 18px rgba(52,152,219,0.18);
+            transform: translateY(-2px);
+        }
+
+        .menu-item.selected {
+            border-color: #27ae60;
+            box-shadow: 0 6px 18px rgba(39,174,96,0.18);
+        }
+
+        /* ── Card body ── */
+        .card-body {
+            padding: 14px 12px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex: 1;
+            position: relative;
+        }
+
+        /* Tick badge */
+        .card-tick {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            width: 26px;
+            height: 26px;
+            border: 2px solid #dee2e6;
+            border-radius: 6px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            color: transparent;
+            transition: all 0.2s;
+        }
+
+        .menu-item.selected .card-tick {
+            background: #27ae60;
+            border-color: #27ae60;
+            color: white;
+        }
+
+        .item-name  { font-weight: 700; color: #2c3e50; font-size: 0.95em; line-height: 1.3; margin-top: 26px; }
+        .item-price { color: #27ae60; font-weight: bold; font-size: 0.9em; }
+
+        /* ── Card Notes ── */
+        .card-notes {
+            display: none;
+            margin-top: 6px;
+        }
+
+        .card-notes input {
+            width: 100%;
+            padding: 9px 8px;
+            border: 1px solid #3498db;
+            border-radius: 6px;
+            font-size: 16px; /* ≥16px prevents iOS zoom */
+            font-family: inherit;
+            scroll-margin-top: 80px;
+            scroll-margin-bottom: 140px;
+        }
+
+        .card-notes input:focus {
+            outline: none;
+            border-color: #27ae60;
+            box-shadow: 0 0 0 3px rgba(39,174,96,0.1);
+        }
+
+        /* ── Order Summary ── */
+        .order-summary {
+            margin-top: 30px;
+            padding: 20px;
+            background: #e8f5e8;
+            border: 2px solid #27ae60;
+            border-radius: 10px;
+        }
+
+        .order-summary h3 { color: #27ae60; margin-bottom: 15px; }
+
+        .total-amount {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #27ae60;
+            text-align: right;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 2px solid #27ae60;
+        }
+
+        /* ── Buttons ── */
+        .submit-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(45deg, #27ae60, #2ecc71);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(46,204,113,0.3);
+        }
+
+        .submit-btn:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* ── Step Indicator ── */
+        .step-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        .step-dot {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #dee2e6;
+            color: #7f8c8d;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            flex-shrink: 0;
+            transition: all 0.3s;
+        }
+
+        .step-dot.active {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+        }
+
+        .step-dot.done {
+            background: #27ae60;
+            color: white;
+        }
+
+        .step-line {
+            width: 60px;
+            height: 3px;
+            background: #dee2e6;
+            transition: background 0.3s;
+        }
+
+        .step-line.done { background: #27ae60; }
+
+        /* ── Back Button ── */
+        .back-btn {
+            background: none;
+            border: none;
+            color: #3498db;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 8px 0;
+            margin-bottom: 15px;
+            display: inline-block;
+        }
+
+        .back-btn:hover { text-decoration: underline; }
+
+        /* ── State Messages ── */
+        .loading { display: none; text-align: center; padding: 20px; }
+
+        .success-message {
+            display: none;
+            padding: 30px;
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #c3e6cb;
+            border-radius: 12px;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .success-message h3 { margin-bottom: 15px; font-size: 1.8em; }
+
+        .error-message {
+            display: none;
+            padding: 20px;
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            border-radius: 8px;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        /* ── Mobile-first overrides ── */
+        @media (max-width: 600px) {
+
+            /* Tighten page chrome */
+            body { padding: 0; background: #f0f2f5; }
+
+            .container {
+                margin: 0;
+                border-radius: 0;
+                box-shadow: none;
+                min-height: 100vh;
+                min-height: 100dvh;
+                width: 100%;
+                max-width: 100vw;
+            }
+
+            /* Header */
+            .header { padding: 16px; }
+            .header-text h1 { font-size: 1.5em; margin-bottom: 2px; }
+            .header-text p  { font-size: 1em; }
+            .header-logo    { width: 52px; height: 52px; font-size: 1.4em; }
+
+            /* Content: comfortable side padding, modest bottom gap so the
+               submit button isn't flush against the screen edge. The browser
+               handles keyboard avoidance natively — no JS padding needed. */
+            .content { padding: 14px 14px 40px; }
+
+            /* Customer info */
+            .customer-info { padding: 16px; margin-bottom: 16px; }
+            .customer-info h3 { font-size: 1.15em; margin-bottom: 14px; }
+
+            /* Form groups */
+            .form-group { margin-bottom: 14px; }
+            .form-group label { font-size: 1em; margin-bottom: 6px; }
+
+            /* All text inputs — font-size stays at 16px (set globally above) */
+            .form-group input[type="text"],
+            .form-group input[type="tel"] {
+                padding: 14px 12px;
+                border-radius: 8px;
+            }
+
+            /* Dropdowns */
+            .dropdown-button {
+                padding: 14px 12px;
+                border-radius: 8px;
+            }
+
+            /* Dropdown options already 16px globally; give more room on mobile
+               so users don't need to scroll within the small popup */
+            .dropdown-option { padding: 16px 14px; }
+            .dropdown-options { max-height: 45vh; }
+
+            /* Day selector */
+            .day-selector { padding: 16px; margin-bottom: 16px; }
+            .day-selector h3 { font-size: 1.1em; margin-bottom: 14px; }
+
+            /* Day checkboxes: 3 per row */
+            .day-checkboxes {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 8px;
+            }
+
+            .day-checkbox {
+                padding: 12px 6px;
+                border-radius: 10px;
+                justify-content: center;
+                flex-direction: column;
+                text-align: center;
+                gap: 4px;
+                font-size: 1em;
+            }
+
+            .day-checkbox input { margin-right: 0; }
+
+            /* Day menu panel */
+            .day-menu { padding: 14px; margin-bottom: 20px; }
+            .day-title { font-size: 1.15em; padding: 10px; margin-bottom: 14px; }
+
+            .category { margin-bottom: 20px; }
+            .category h4 { font-size: 1.05em; padding: 8px 10px; margin-bottom: 12px; }
+
+            /* Cards: exactly 2 per row */
+            .menu-items {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+
+            /* Card text — readable without zooming */
+            .item-name  { font-size: 0.95em; }
+            .item-price { font-size: 0.95em; }
+            .card-body  { padding: 14px 10px 12px; gap: 4px; }
+
+            /* Card notes input stays at 16px (set globally) */
+            .card-notes input { padding: 11px 10px; }
+
+            /* Order summary */
+            .order-summary { padding: 16px; margin-top: 20px; }
+            .order-summary h3 { font-size: 1.1em; }
+            .total-amount { font-size: 1.15em; }
+
+            /* File input */
+            .form-group input[type="file"] { font-size: 1em; }
+
+            /* Submit button */
+            .submit-btn {
+                padding: 18px;
+                font-size: 1.1em;
+                border-radius: 10px;
+            }
+        }
+
+        /* Very small phones (≤380px) */
+        @media (max-width: 380px) {
+            .menu-items { gap: 8px; }
+            .card-body  { padding: 10px 8px 10px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+      <div class="header-admin">
+            <div class="header-admin">&#128222; 08XXXXXXXXXX</div>
+      </div>
+        <div class="header-inner">
+            <!--
+                LOGO: replace LOGO_FILE_ID with your Google Drive file ID.
+                e.g. from https://drive.google.com/file/d/1aBcDeFgHiJkL/view
+                the ID is: 1aBcDeFgHiJkL
+                To show text fallback instead, remove the iframe and uncomment the span.
+            -->
+            <div class="header-logo" id="headerLogo">
+                <img id="logoImg" src="https://lh3.googleusercontent.com/d/1ofuhmcx4ImlYZ_4zQPO1nDb6FF5ORgvQ" alt="Logo">
+            </div>
+            <div class="header-text">
+                <h1>School Catering</h1>
+                <p>1&#x2013;4 September</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="content">
+
+        <!-- Step Progress Indicator -->
+        <div class="step-indicator" id="stepIndicator">
+            <div class="step-dot active" id="stepDot1"><span>1</span></div>
+            <div class="step-line" id="stepLine"></div>
+            <div class="step-dot" id="stepDot2"><span>2</span></div>
+        </div>
+
+        <!-- ═══════════ STEP 1: Customer Info ═══════════ -->
+        <div id="step1">
+
+        <!-- Customer Information -->
+        <div class="customer-info" id="customerInfo">
+            <h3>Informasi Pelanggan</h3>
+
+            <div class="form-group">
+                <label for="customerName">Nama Anak: <redcolor>*</redcolor></label>
+                <input type="text" id="customerName" placeholder="Nama lengkap anak" autocomplete="name" required>
+            </div>
+
+            <div class="form-group">
+                <label for="customerPhone">Nomor HP: <redcolor>*</redcolor></label>
+                <input type="tel" id="customerPhone" placeholder="e.g. 08123456789" autocomplete="tel" required>
+            </div>
+
+            <!-- School dropdown -->
+            <div class="form-group">
+                <label>Sekolah: <redcolor>*</redcolor></label>
+                <div class="custom-dropdown">
+                    <div class="dropdown-button" onclick="toggleSchoolDropdown()" id="schoolButton">
+                        <span id="schoolSelected">-- Pilih Sekolah --</span>
+                        <span class="dropdown-arrow" id="schoolArrow">&#9660;</span>
+                    </div>
+                    <div class="dropdown-options" id="schoolOptions">
+                        <div class="dropdown-option" onclick="selectSchool('Springfield')">Springfield</div>
+                        <div class="dropdown-option" onclick="selectSchool('Ichtus')">Ichtus</div>
+                        <div class="dropdown-option" onclick="selectSchool('National High')">National High</div>
+                        <div class="dropdown-option" onclick="selectSchool('Raffles')">Raffles</div>
+                        <div class="dropdown-option" onclick="selectSchool('Life Community')">Life Community</div>
+                        <div class="dropdown-option" onclick="selectSchool('Penabur')">Penabur</div>
+                        <div class="dropdown-option" onclick="selectSchool('Other')">Other</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group" id="otherSchoolGroup" style="display:none;">
+                  <label for="otherSchool">Nama Sekolah: <redcolor>*</redcolor></label>
+                  <input type="text" id="otherSchool" placeholder="Nama sekolah">
+            </div>
+
+            <!-- Building dropdown — only active for Springfield -->
+            <div class="form-group" id="buildingGroup">
+                <label>Gedung: <span id="buildingRequired" style="display:none;"><redcolor>*</redcolor></span></label>
+                <div class="custom-dropdown">
+                    <div class="dropdown-button disabled" onclick="toggleBuildingDropdown()" id="buildingButton">
+                        <span id="buildingSelected">-- Pilih Sekolah dahulu --</span>
+                        <span class="dropdown-arrow" id="buildingArrow">&#9660;</span>
+                    </div>
+                    <div class="dropdown-options" id="buildingOptions">
+                        <div class="dropdown-option" onclick="selectBuilding('PB1')">PB1</div>
+                        <div class="dropdown-option" onclick="selectBuilding('PB2')">PB2</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Class: free-text input -->
+            <div class="form-group">
+                <label for="customerClass">Kelas: <redcolor>*</redcolor></label>
+                <input type="text" id="customerClass"
+                       placeholder="e.g. G7, P3, SEC2, K1 ..."
+                       oninput="selectedClass = this.value.trim()">
+            </div>
+
+        </div>
+
+        <button class="submit-btn" onclick="goToStep2()" id="nextBtn">
+            Lanjut &#8594;
+        </button>
+
+        </div>
+        <!-- ═══════════ END STEP 1 ═══════════ -->
+
+        <!-- ═══════════ STEP 2: Days, Menu, Payment ═══════════ -->
+        <div id="step2" style="display:none;">
+
+        <button class="back-btn" onclick="goToStep1()">&#8592; Kembali</button>
+
+        <!-- Day Selection -->
+        <div class="day-selector" id="daySelector">
+            <h3>&#128197; Select Days for Catering</h3>
+            <div class="day-checkboxes">
+                <label class="day-checkbox" for="monday">
+                    <input type="checkbox" id="monday" value="Monday" onchange="toggleDay('Monday')">
+                    <span>Monday</span>
+                </label>
+                <label class="day-checkbox" for="tuesday">
+                    <input type="checkbox" id="tuesday" value="Tuesday" onchange="toggleDay('Tuesday')">
+                    <span>Tuesday</span>
+                </label>
+                <label class="day-checkbox" for="wednesday">
+                    <input type="checkbox" id="wednesday" value="Wednesday" onchange="toggleDay('Wednesday')">
+                    <span>Wednesday</span>
+                </label>
+                <label class="day-checkbox" for="thursday">
+                    <input type="checkbox" id="thursday" value="Thursday" onchange="toggleDay('Thursday')">
+                    <span>Thursday</span>
+                </label>
+                <label class="day-checkbox" for="friday">
+                    <input type="checkbox" id="friday" value="Friday" onchange="toggleDay('Friday')">
+                    <span>Friday</span>
+                </label>
+            </div>
+        </div>
+
+        <!-- Dynamic Menu Sections -->
+        <div id="menuSections"></div>
+
+        <!-- Order Summary -->
+        <div id="orderSummary" class="order-summary" style="display:none;">
+            <h3>Jumlah Pesanan</h3>
+            <div id="summaryContent"></div>
+            <div class="total-amount">Total: Rp <span id="totalAmount">0</span></div>
+
+            <div class="form-group" style="margin-top:20px;">
+                <label for="proofOfPurchase">Proof of Purchase <redcolor>*</redcolor> (Receipt/Payment Screenshot)</label>
+                <input type="file" id="proofOfPurchase" accept="image/*,application/pdf"
+                       onchange="onProofAttached()" style="padding:8px; width:100%;">
+                <small style="color:#7f8c8d; font-size:0.9em; display:block; margin-top:5px;">
+                    Please upload a screenshot of payment transfer (JPG, PNG, or PDF)
+                </small>
+            </div>
+
+            <button class="submit-btn" onclick="submitOrder()" id="submitBtn" disabled>
+                &#128640; Kirim Pesanan
+            </button>
+        </div>
+
+        </div>
+        <!-- ═══════════ END STEP 2 ═══════════ -->
+
+        <div class="loading" id="loading"><p>Mengirimkan Pesanan...</p></div>
+
+        <div class="success-message" id="successMessage">
+            <h3>&#127881; Terima Kasih!</h3>
+            <p>Your catering order has been submitted successfully!</p>
+            <p>Your order details and proof of purchase have been saved and we'll be in touch soon.</p>
+            <button class="submit-btn" onclick="resetForm()"
+                    style="margin-top:20px; background:linear-gradient(45deg,#e74c3c,#c0392b);">
+                &#128260; Place Another Order
+            </button>
+        </div>
+
+        <div class="error-message" id="errorMessage">
+            <h3>&#10060; Error</h3>
+            <p id="errorText">Something went wrong. Please try again.</p>
+            <button class="submit-btn" onclick="hideError()"
+                    style="margin-top:15px; background:linear-gradient(45deg,#95a5a6,#7f8c8d);">
+                &#128077; Try Again
+            </button>
+        </div>
+
+    </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+// SCHOOL → BUILDING MAP
+// Only schools listed here will activate the building dropdown.
+// ─────────────────────────────────────────────
+var schoolBuildings = {
+    'Springfield': ['PB1', 'PB2', 'PB3'],
+    'Penabur': ['Sdk11', 'Smpk7', 'Smak4', 'P8 Inter','Smak1']
+};
+
+// ─────────────────────────────────────────────
+// MENU DATA
+// Pulled live from the "Menu" tab in the raw-data spreadsheet every time
+// this page loads — no code changes needed to update the weekly menu.
+// See getMenuData() in code.gs.
+// ─────────────────────────────────────────────
+var API = 'https://script.google.com/macros/s/AKfycbyYjUJxTHejADnQagYQMXgUY0BI7kgpn-0077s5qWdIuvX_kG18gmJx_lz_GdipP7wP/exec';
+var menuData = {};
+fetch(API).then(r => r.json()).then(m => { menuData = m; });
+
+// ─────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────
+var selectedDays        = [];
+var orders              = {};
+var selectedSchool      = '';
+var selectedBuilding    = '';
+var selectedClass       = '';
+var schoolDropdownOpen  = false;
+var buildingDropdownOpen = false;
+
+// ─────────────────────────────────────────────
+// HELPERS
+// ─────────────────────────────────────────────
+function formatRupiah(amount) {
+    return Number(amount).toLocaleString('id-ID');
+}
+
+function makeItemId(day, category, itemName) {
+    return (day + '-' + category + '-' + itemName).replace(/\s+/g, '');
+}
+
+function onProofAttached() {
+    var file = document.getElementById('proofOfPurchase').files[0];
+    document.getElementById('submitBtn').disabled = !file;
+}
+
+// ─────────────────────────────────────────────
+// STEP NAVIGATION
+//
+// The form is split into two short pages instead of one long scrolling
+// page. Each page is a fresh, static block of content, so there's nothing
+// dynamically inserted mid-page to confuse the browser's scroll handling.
+// ─────────────────────────────────────────────
+function goToStep2() {
+    var customerName  = document.getElementById('customerName').value.trim();
+    var customerPhone = document.getElementById('customerPhone').value.trim();
+    var customerClass = document.getElementById('customerClass').value.trim();
+
+    if (!customerName)   { alert('Please enter the student name.'); return; }
+    if (!customerPhone)  { alert('Please enter a phone number.');   return; }
+    if (!selectedSchool) { alert('Please select a school.');        return; }
+    if (selectedSchool === 'Other' && !document.getElementById('otherSchool').value.trim()) {
+      alert('Please enter the school name.'); return;
+    }
+    if (schoolBuildings[selectedSchool] && !selectedBuilding) {
+        alert('Please select a building for ' + selectedSchool + '.'); return;
+    }
+    if (!customerClass)  { alert('Please enter the class.'); return; }
+
+    document.getElementById('step1').style.display = 'none';
+    document.getElementById('step2').style.display = 'block';
+
+    document.getElementById('stepDot1').classList.add('done');
+    document.getElementById('stepDot1').classList.remove('active');
+    document.getElementById('stepDot2').classList.add('active');
+    document.getElementById('stepLine').classList.add('done');
+
+    window.scrollTo(0, 0);
+}
+
+function goToStep1() {
+    document.getElementById('step2').style.display = 'none';
+    document.getElementById('step1').style.display = 'block';
+
+    document.getElementById('stepDot2').classList.remove('active');
+    document.getElementById('stepDot1').classList.add('active');
+    document.getElementById('stepDot1').classList.remove('done');
+    document.getElementById('stepLine').classList.remove('done');
+
+    window.scrollTo(0, 0);
+}
+
+// ─────────────────────────────────────────────
+// SCHOOL DROPDOWN
+// ─────────────────────────────────────────────
+function toggleSchoolDropdown() {
+    schoolDropdownOpen = !schoolDropdownOpen;
+    document.getElementById('schoolOptions').classList.toggle('open', schoolDropdownOpen);
+    document.getElementById('schoolArrow').classList.toggle('open', schoolDropdownOpen);
+}
+
+function selectSchool(name) {
+    selectedSchool   = name;
+    selectedBuilding = '';
+    document.getElementById('otherSchoolGroup').style.display = (name === 'Other') ? 'block' : 'none';
+    if (name !== 'Other') document.getElementById('otherSchool').value = '';
+
+    document.getElementById('schoolSelected').textContent = name;
+    document.getElementById('schoolOptions').classList.remove('open');
+    document.getElementById('schoolArrow').classList.remove('open');
+    schoolDropdownOpen = false;
+
+    // Update building dropdown based on school
+    var buildings = schoolBuildings[name] || [];
+    var buildBtn  = document.getElementById('buildingButton');
+    var buildOpts = document.getElementById('buildingOptions');
+    var buildReq  = document.getElementById('buildingRequired');
+
+    if (buildings.length > 0) {
+        // Populate options
+        buildOpts.innerHTML = '';
+        for (var i = 0; i < buildings.length; i++) {
+            var opt = document.createElement('div');
+            opt.className = 'dropdown-option';
+            opt.textContent = buildings[i];
+            (function(b) {
+                opt.onclick = function() { selectBuilding(b); };
+            })(buildings[i]);
+            buildOpts.appendChild(opt);
+        }
+        document.getElementById('buildingSelected').textContent = '-- Pilih Gedung --';
+        buildBtn.classList.remove('disabled');
+        buildReq.style.display = 'inline';
+    } else {
+        // Disable building for other schools
+        document.getElementById('buildingSelected').textContent = '-- Tidak berlaku --';
+        buildBtn.classList.add('disabled');
+        buildOpts.innerHTML = '';
+        buildReq.style.display = 'none';
+    }
+}
+
+// ─────────────────────────────────────────────
+// BUILDING DROPDOWN
+// ─────────────────────────────────────────────
+function toggleBuildingDropdown() {
+    // Only open if school has buildings
+    if (!schoolBuildings[selectedSchool]) return;
+    buildingDropdownOpen = !buildingDropdownOpen;
+    document.getElementById('buildingOptions').classList.toggle('open', buildingDropdownOpen);
+    document.getElementById('buildingArrow').classList.toggle('open', buildingDropdownOpen);
+}
+
+function selectBuilding(name) {
+    selectedBuilding = name;
+    document.getElementById('buildingSelected').textContent = name;
+    document.getElementById('buildingOptions').classList.remove('open');
+    document.getElementById('buildingArrow').classList.remove('open');
+    buildingDropdownOpen = false;
+}
+
+// Close all dropdowns on outside click
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('.custom-dropdown')) {
+        document.getElementById('schoolOptions').classList.remove('open');
+        document.getElementById('schoolArrow').classList.remove('open');
+        document.getElementById('buildingOptions').classList.remove('open');
+        document.getElementById('buildingArrow').classList.remove('open');
+        schoolDropdownOpen   = false;
+        buildingDropdownOpen = false;
+    }
+});
+
+// ─────────────────────────────────────────────
+// DAY TOGGLE
+// ─────────────────────────────────────────────
+function toggleDay(day) {
+    var checkbox = document.getElementById(day.toLowerCase());
+    var labelEl  = checkbox.parentElement;
+
+    if (checkbox.checked) {
+        selectedDays.push(day);
+        labelEl.classList.add('selected');
+        showDayMenu(day);
+    } else {
+        selectedDays = selectedDays.filter(function(d) { return d !== day; });
+        labelEl.classList.remove('selected');
+        var el = document.getElementById('menu-' + day);
+        if (el) el.remove();
+        delete orders[day];
+    }
+
+    updateOrderSummary();
+}
+
+// ─────────────────────────────────────────────
+// BUILD DAY MENU — card layout (no item images)
+// ─────────────────────────────────────────────
+function showDayMenu(day) {
+    var html = '<div class="day-title">' + day + ' Menu</div>';
+
+    for (var category in menuData[day]) {
+        html += '<div class="category"><h4>' + category + '</h4><div class="menu-items">';
+
+        var items = menuData[day][category];
+        for (var i = 0; i < items.length; i++) {
+            var item = items[i];
+            var id   = makeItemId(day, category, item.name);
+            var safeDay  = day;
+            var safeCat  = category;
+            var safeName = item.name.replace(/'/g, "&#39;");
+
+            html += '<div class="menu-item" id="item-container-' + id + '"'
+                  +   ' onclick="toggleItem(\'' + safeDay + '\',\'' + safeCat + '\',\'' + safeName + '\',' + item.price + ',\'' + id + '\')">'
+                  +   '<div class="card-body">'
+                  +     '<div class="card-tick" id="tick-' + id + '">&#10003;</div>'
+                  +     '<div class="item-name">' + item.name + '</div>'
+                  +     '<div class="item-price">Rp ' + formatRupiah(item.price) + '</div>'
+                  +     '<div class="card-notes" id="notes-' + id + '">'
+                  +       '<input type="text" id="notesInput-' + id + '" placeholder="Notes (e.g. no onions...)"'
+                  +         ' onclick="event.stopPropagation()"'
+                  +         ' oninput="updateItemNotes(\'' + safeDay + '\',\'' + safeCat + '\',\'' + safeName + '\',this.value)">'
+                  +     '</div>'
+                  +   '</div>'
+                  + '</div>';
+        }
+
+        html += '</div></div>';
+    }
+
+    var wrapper       = document.createElement('div');
+    wrapper.className = 'day-menu visible';
+    wrapper.id        = 'menu-' + day;
+    wrapper.innerHTML = html;
+
+    document.getElementById('menuSections').appendChild(wrapper);
+    if (!orders[day]) orders[day] = {};
+}
+
+// ─────────────────────────────────────────────
+// TICK TOGGLE
+// ─────────────────────────────────────────────
+function toggleItem(day, category, itemName, price, id) {
+    var container  = document.getElementById('item-container-' + id);
+    var notesBox   = document.getElementById('notes-' + id);
+    var isSelected = container.classList.contains('selected');
+
+    if (!orders[day])           orders[day]           = {};
+    if (!orders[day][category]) orders[day][category] = [];
+
+    if (isSelected) {
+        container.classList.remove('selected');
+        notesBox.style.display = 'none';
+        document.getElementById('notesInput-' + id).value = '';
+        orders[day][category] = orders[day][category].filter(function(i) { return i.name !== itemName; });
+    } else {
+        container.classList.add('selected');
+        notesBox.style.display = 'block';
+        orders[day][category].push({ name: itemName, price: price, notes: '' });
+    }
+
+    updateOrderSummary();
+}
+
+// ─────────────────────────────────────────────
+// NOTES SYNC
+// ─────────────────────────────────────────────
+function updateItemNotes(day, category, itemName, value) {
+    if (!orders[day] || !orders[day][category]) return;
+    var item = orders[day][category].find(function(i) { return i.name === itemName; });
+    if (item) item.notes = value;
+}
+
+// ─────────────────────────────────────────────
+// ORDER SUMMARY
+// ─────────────────────────────────────────────
+function updateOrderSummary() {
+    var hasOrders   = false;
+    var totalAmount = 0;
+    var html        = '';
+
+    for (var d = 0; d < selectedDays.length; d++) {
+        var day = selectedDays[d];
+        if (!orders[day]) continue;
+        var dayTotal = 0;
+        var dayLines = [];
+
+        for (var cat in orders[day]) {
+            for (var k = 0; k < orders[day][cat].length; k++) {
+                var item = orders[day][cat][k];
+                dayLines.push(item.name + ' \u2014 Rp ' + formatRupiah(item.price));
+                dayTotal  += item.price;
+                hasOrders  = true;
+            }
+        }
+
+        if (dayLines.length > 0) {
+            html += '<div style="margin-bottom:15px;">'
+                  +   '<strong>' + day + ':</strong><br>'
+                  +   dayLines.join('<br>')
+                  +   '<br><em>Day Total: Rp ' + formatRupiah(dayTotal) + '</em>'
+                  + '</div>';
+            totalAmount += dayTotal;
+        }
+    }
+
+    var summaryDiv = document.getElementById('orderSummary');
+    if (hasOrders) {
+        document.getElementById('summaryContent').innerHTML = html;
+        document.getElementById('totalAmount').textContent  = formatRupiah(totalAmount);
+        summaryDiv.style.display = 'block';
+    } else {
+        summaryDiv.style.display = 'none';
+    }
+}
+
+// ─────────────────────────────────────────────
+// SUBMIT
+// Building (if required) gets appended to school name:
+//   "Springfield (PB1)" — keeps DB column count the same.
+// ─────────────────────────────────────────────
+function submitOrder() {
+    var customerName  = document.getElementById('customerName').value.trim();
+    var customerPhone = document.getElementById('customerPhone').value.trim();
+    var customerClass = document.getElementById('customerClass').value.trim();
+    var proofFile     = document.getElementById('proofOfPurchase').files[0];
+
+    if (!customerName)        { alert('Please enter the student name.');   return; }
+    if (!customerPhone)       { alert('Please enter a phone number.');     return; }
+    if (!selectedSchool)      { alert('Please select a school.');          return; }
+
+    // Building required only for schools that have buildings
+    if (schoolBuildings[selectedSchool] && !selectedBuilding) {
+        alert('Please select a building for ' + selectedSchool + '.'); return;
+    }
+
+    if (!customerClass)       { alert('Please enter the class.');          return; }
+    if (!proofFile)           { alert('Please upload proof of purchase.'); return; }
+    if (!selectedDays.length) { alert('Please select at least one day.');  return; }
+
+    var hasItems = selectedDays.some(function(day) {
+        return orders[day] && Object.values(orders[day]).some(function(cat) { return cat.length > 0; });
+    });
+    if (!hasItems) { alert('Please select at least one menu item.'); return; }
+
+    // Compose the school string — append building if chosen
+    var schoolValue = selectedSchool === 'Other'
+    ? document.getElementById('otherSchool').value.trim()
+    : selectedSchool;
+    if (selectedBuilding) {
+        schoolValue = selectedSchool + ' (' + selectedBuilding + ')';
+    }
+
+    selectedClass = customerClass;
+
+    var totalAmount = selectedDays.reduce(function(sum, day) {
+        if (!orders[day]) return sum;
+        return sum + Object.values(orders[day]).flat().reduce(function(s, i) { return s + i.price; }, 0);
+    }, 0);
+
+    var reader = new FileReader();
+    reader.onload = function(e) {
+        var fileData = {
+            fileName: proofFile.name,
+            mimeType: proofFile.type,
+            data:     e.target.result.split(',')[1]
+        };
+
+        var orderData = {
+            customerName:   customerName,
+            customerPhone:  customerPhone,
+            customerSchool: schoolValue,     // e.g. "Springfield (PB1)"
+            customerClass:  customerClass,
+            selectedDays:   selectedDays,
+            orders:         orders,
+            totalAmount:    totalAmount
+        };
+
+        setFormVisible(false);
+        document.getElementById('loading').style.display        = 'block';
+        document.getElementById('successMessage').style.display = 'none';
+
+        fetch(API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain' },
+            body: JSON.stringify({ orderData: orderData, fileData: fileData })
+        })
+        .then(r => r.json())
+        .then(onSubmitSuccess)
+        .catch(onSubmitError);
+    };
+
+    reader.readAsDataURL(proofFile);
+}
+
+// ─────────────────────────────────────────────
+// SUBMIT HANDLERS
+// ─────────────────────────────────────────────
+function onSubmitSuccess(result) {
+    document.getElementById('loading').style.display = 'none';
+    if (result.success) {
+        document.getElementById('stepIndicator').style.display   = 'none';
+        document.getElementById('step1').style.display           = 'none';
+        document.getElementById('step2').style.display           = 'none';
+        document.getElementById('successMessage').style.display  = 'block';
+    } else {
+        setFormVisible(true);
+        showError(result.message);
+    }
+}
+
+function onSubmitError(error) {
+    document.getElementById('loading').style.display = 'none';
+    setFormVisible(true);
+    showError('Network error: ' + error.message);
+}
+
+// ─────────────────────────────────────────────
+// FORM VISIBILITY
+// Submission always happens from step 2, so restoring the form after a
+// failed submit just means showing step 2 again (step 1 stays hidden).
+// ─────────────────────────────────────────────
+function setFormVisible(visible) {
+    document.getElementById('stepIndicator').style.display = visible ? 'flex' : 'none';
+    document.getElementById('step1').style.display = 'none';
+    document.getElementById('step2').style.display = visible ? 'block' : 'none';
+    if (!visible) document.getElementById('orderSummary').style.display = 'none';
+}
+
+function showError(msg) {
+    document.getElementById('errorText').textContent      = msg;
+    document.getElementById('errorMessage').style.display = 'block';
+    document.getElementById('submitBtn').disabled          = false;
+}
+
+function hideError() {
+    document.getElementById('errorMessage').style.display = 'none';
+}
+
+// ─────────────────────────────────────────────
+// RESET
+// ─────────────────────────────────────────────
+function resetForm() {
+    document.getElementById('customerName').value    = '';
+    document.getElementById('customerPhone').value   = '';
+    document.getElementById('customerClass').value   = '';
+    document.getElementById('proofOfPurchase').value = '';
+
+    document.getElementById('schoolSelected').textContent   = '-- Pilih Sekolah --';
+    document.getElementById('buildingSelected').textContent = '-- Pilih Sekolah dahulu --';
+    document.getElementById('buildingButton').classList.add('disabled');
+    document.getElementById('buildingOptions').innerHTML = '';
+    document.getElementById('buildingRequired').style.display = 'none';
+    document.getElementById('otherSchool').value = '';
+    document.getElementById('otherSchoolGroup').style.display = 'none';
+
+    selectedSchool   = '';
+    selectedBuilding = '';
+    selectedClass    = '';
+    selectedDays     = [];
+    orders           = {};
+
+    document.querySelectorAll('.day-checkbox input').forEach(function(cb) {
+        cb.checked = false;
+        cb.parentElement.classList.remove('selected');
+    });
+
+    document.getElementById('menuSections').innerHTML       = '';
+    document.getElementById('orderSummary').style.display   = 'none';
+    document.getElementById('successMessage').style.display = 'none';
+    document.getElementById('errorMessage').style.display   = 'none';
+    document.getElementById('loading').style.display        = 'none';
+    document.getElementById('submitBtn').disabled           = true;
+
+    document.getElementById('stepIndicator').style.display = 'flex';
+    goToStep1();
+    window.scrollTo(0, 0);
+    updateOrderSummary();
+}
+</script>
+</body>
+</html>
