@@ -626,9 +626,7 @@
 
 <div class="container">
     <div class="header">
-      <div class="header-admin">
             <div class="header-admin">&#128222; 08XXXXXXXXXX</div>
-      </div>
         <div class="header-inner">
             <!--
                 LOGO: replace LOGO_FILE_ID with your Google Drive file ID.
@@ -1024,29 +1022,6 @@ function toggleDay(day) {
 function showDayMenu(day) {
     var html = '<div class="day-title">' + day + ' Menu</div>';
     
-    if (item.variations) {
-        var opts = '';
-        for (var v = 0; v < item.variations.length; v++) {
-            opts += '<label><input type="radio" name="var-' + id + '"'
-                + ' onchange="toggleVariation(\'' + day + '\',\'' + category + '\',' + i + ',' + v + ',\'' + id + '\')">'
-        }
-        html += '<div class="menu-item" id="item-container-' + id + '"'
-              +   ' onclick="toggleVarItem(\'' + day + '\',\'' + category + '\',' + i + ',\'' + id + '\')">'
-              +   '<div class="card-body">'
-              +     '<div class="card-tick">&#10003;</div>'
-              +     '<div class="item-name">' + item.name + '</div>'
-              +     '<div class="item-price">Pilih varian</div>'
-              +     '<div class="card-notes" id="notes-' + id + '">'
-              +       '<div class="var-options" onclick="event.stopPropagation()">' + opts + '</div>'
-              +       '<input type="text" id="notesInput-' + id + '" placeholder="Notes (e.g. no onions...)"'
-              +         ' onclick="event.stopPropagation()"'
-              +         ' oninput="updateItemNotes(\'' + day + '\',\'' + category + '\',\'' + item.name.replace(/'/g, "&#39;") + '\',this.value)">'
-              +     '</div>'
-              +   '</div>'
-              + '</div>';
-        continue;
-    }
-
     for (var category in menuData[day]) {
         html += '<div class="category"><h4>' + category + '</h4><div class="menu-items">';
 
@@ -1057,6 +1032,29 @@ function showDayMenu(day) {
             var safeDay  = day;
             var safeCat  = category;
             var safeName = item.name.replace(/'/g, "&#39;");
+            if (item.variations) {
+                var opts = '';
+                for (var v = 0; v < item.variations.length; v++) {
+                    opts += '<label><input type="radio" name="var-' + id + '"'
+                          + ' onchange="toggleVariation(\'' + day + '\',\'' + category + '\',' + i + ',' + v + ',\'' + id + '\')">'
+                          + item.variations[v].label + ' \u2014 Rp ' + formatRupiah(item.variations[v].price) + '</label>';
+                }
+                html += '<div class="menu-item" id="item-container-' + id + '"'
+                      +   ' onclick="toggleVarItem(\'' + day + '\',\'' + category + '\',' + i + ',\'' + id + '\')">'
+                      +   '<div class="card-body">'
+                      +     '<div class="card-tick">&#10003;</div>'
+                      +     '<div class="item-name">' + item.name + '</div>'
+                      +     '<div class="item-price">Pilih varian</div>'
+                      +     '<div class="card-notes" id="notes-' + id + '">'
+                      +       '<div class="var-options" onclick="event.stopPropagation()">' + opts + '</div>'
+                      +       '<input type="text" id="notesInput-' + id + '" placeholder="Notes (e.g. no onions...)"'
+                      +         ' onclick="event.stopPropagation()"'
+                      +         ' oninput="updateItemNotes(\'' + day + '\',\'' + category + '\',\'' + safeName + '\',this.value)">'
+                      +     '</div>'
+                      +   '</div>'
+                      + '</div>';
+                continue;
+            }
 
             html += '<div class="menu-item" id="item-container-' + id + '"'
                   +   ' onclick="toggleItem(\'' + safeDay + '\',\'' + safeCat + '\',\'' + safeName + '\',' + item.price + ',\'' + id + '\')">'
@@ -1162,8 +1160,9 @@ function groupVariations(menu) {
 // ─────────────────────────────────────────────
 function updateItemNotes(day, category, itemName, value) {
     if (!orders[day] || !orders[day][category]) return;
-    var item = orders[day][category].find(function(i) { return i.name === itemName; });
-    if (item) item.notes = value;
+    orders[day][category].forEach(function(i) {
+        if ((i.base || i.name) === itemName) i.notes = value;
+    });
 }
 
 // ─────────────────────────────────────────────
